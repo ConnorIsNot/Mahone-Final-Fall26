@@ -4,8 +4,262 @@ author: Your name
 format: gfm
 ---
 
+Ideas for plots:
+- First plot maybe establish the all time distribution of F1 Races with labels on the ones with the most history?
+  - Or map the 2026 season as an establishing map, could be colored by number of years that race has been on the calendar? or by continent?
+- Use the decadal_summary variable with the proportion to show that races in europe have been decreasing while asian and american races are increasing
+  - Emphasize Europe and Asia in this plot and make the other continents gray due to their trendless variation
+- Maybe a version of asian_circuit_decade_summary plot to show how that shift towards asia has looked
+  - make the facet 2 wide 3 tall
+  - improve facet titles
+- Final plot. Maybe show that Europe isn't being erased, sport is just being globalized?
+  - Stacked area with each continent to show Europe's consistent presence
+  - Line chart of unique hosting countries over the years?
+
+
+Faceted map of 3 different eras with races sized by count or maybe a dot density. 1950-1974 1975-1999 2000+
+Map which races have the longest history?
+Plot how the dominant regions have changed over the years?
+
+
 ```{r}
 #| label: setup
 
-# 
+library(tidyverse)
+library(sf)
+library(rnaturalearth)
+library(countrycode)
+
+world_sf <- ne_countries(scale = "medium", returnclass = "sf") |> 
+  mutate(iso_a3 = adm0_a3) |> 
+  select(name, iso_a3, geometry)
+
+grands_prix_df <- read.csv("../data/HeapOfF1Data/f1db-grands-prix.csv")
+
+head(grands_prix_df)
+
+countries_df <- read.csv("../data/HeapOfF1Data/f1db-countries.csv") |> 
+  select(-name)
+
+circuits_df <- read.csv("../data/HeapOfF1Data/f1db-circuits.csv") |> 
+  left_join(countries_df, by = c("countryId" = "id")) |> 
+  mutate(iso_a3 = alpha3Code)
+
+race_countries_df <- circuits_df |>
+  group_by(countryId, iso_a3, continentId) |> 
+  summarize(race_count = sum(totalRacesHeld))
+
+race_continents_df <- circuits_df |> 
+  group_by(continentId) |> 
+  summarize(race_count = sum(totalRacesHeld))
+
+head(grands_prix_df)
+
+circuits_sf <- st_as_sf(circuits_df, coords = c("longitude","latitude"), crs = 4326)
+
+world_sf_track_count = world_sf |> 
+  left_join(race_countries_df, by = "iso_a3")
+
+sum(world_sf_track_count$race_count, na.rm = TRUE)
+
+races_df <- read.csv("../data/HeapOfF1Data/f1db-races.csv") |> 
+  left_join(circuits_df, by = c("circuitId" = "id")) |> 
+  mutate(decade_char = paste0(year %/% 10 * 10, "s"),
+         decade = year %/% 10 * 10) |> 
+  # this section below is a ChatGPT debug. i wanted it to be a factor and saw that it could be done simpler with cut
+  mutate(era = cut(year,
+                 breaks = c(1950, 1975, 2000, Inf),
+                 labels = c("1950-1974", "1975-1999", "2000-Present"),
+                 right = FALSE,
+                 ordered_result = TRUE))
+
+```
+
+```{r}
+#| label: race-density-experiment
+
+races_2026_df <- races_df |> 
+  filter(year == 2026)
+
+ggplot() +
+  geom_sf(data = world_sf, fill = "grey95", color = "grey70") +
+  geom_density_2d_filled(
+    data = races_2026_df,
+    aes(x = longitude, y = latitude),
+    alpha = 0.75
+  )
+
+# meh
+
+```
+
+
+```{r}
+#| label: basic-plots
+
+ggplot(circuits_sf, aes(x = totalRacesHeld)) +
+    geom_histogram(color = "white")
+
+ggplot(circuits_sf) +
+  geom_sf(data = world_sf) +
+  geom_sf(aes(size = totalRacesHeld), alpha = 0.5)
+
+ggplot(world_sf_track_count) +
+  geom_sf(aes(fill = race_count))
+
+world_sf_track_count |> 
+  st_transform("ESRI:54009") |> 
+  filter(!is.na(race_count), race_count > 0) |>
+    cartogram::cartogram_dorling(weight = "race_count") |> 
+      ggplot() +
+      geom_sf(aes(fill = race_count))
+```
+
+
+```{r}
+#| label: analysis
+
+decadal_summary <- races_df |> 
+  group_by(decade, continentId) |> 
+  summarize(count = n(), .groups = "drop_last") |> 
+  mutate(proportion = count / sum(count)) |> 
+  ungroup()
+
+yearly_summary <- races_df |> 
+  group_by(year, continentId) |> 
+  summarize(count = n(), .groups = "drop_last") |> 
+  mutate(proportion = count / sum(count)) |> 
+  ungroup()
+
+head(decadal_summary)
+ggplot(decadal_summary, aes(x = decade, y = count, color = continentId)) +
+  geom_line(size = 2)
+ggplot(yearly_summary, aes(x = year, y = count, color = continentId)) +
+  geom_line(size = 2)
+ggplot(decadal_summary, aes(x = decade, y = proportion, color = continentId)) +
+  geom_line(size = 2)
+ggplot(yearly_summary, aes(x = year, y = proportion, color = continentId)) +
+  geom_line(size = 2)
+  
+
+yearly_summary |> 
+  mutate(continentId = factor(continentId, levels = c(
+    "asia",
+    "north-america",
+    "south-america",
+    "australia",
+    "africa",
+    "europe"
+  ))) |> 
+  ggplot(aes(x = year, y = count, fill = continentId)) +
+    geom_area(position = "fill") +
+    scale_y_continuous(labels = scales::label_percent())
+
+```
+So it looks like races in Asia have increased since the early 2000s, so perhaps a good next plot would be exploring where those Asian races are taking place??
+If I use a plot like this make sure I add an annotation for the 2020 season explaining that it was affected by COVID-19
+
+```{r}
+#| label: country-spatial-analysis
+
+decadal_country_summary <- races_df |> 
+  group_by(decade, countryId, alpha3Code) |> 
+  summarize(count = n(), .groups = "drop_last") |> 
+  mutate(proportion = count / sum(count)) |> 
+  ungroup()
+
+decadal_country_changes <- decadal_country_summary |> 
+  left_join(world_sf, by = c("alpha3Code" = "iso_a3")) |> 
+  st_as_sf()
+
+head(decadal_country_changes)
+
+era_country_summary <- races_df |> 
+  group_by(era, countryId, alpha3Code) |> 
+  summarize(count = n(), .groups = "drop_last") |> 
+  mutate(proportion = count / sum(count)) |> 
+  ungroup()
+
+era_country_changes <- era_country_summary |> 
+  left_join(world_sf, by = c("alpha3Code" = "iso_a3")) |> 
+  st_as_sf()
+
+ggplot(era_country_changes) +
+  geom_sf(data = world_sf, fill = "gray80", color = "white") +
+  geom_sf(aes(fill = count), color = NA) +
+  facet_wrap(~era) +
+  theme_void()
+
+```
+
+
+```{r}
+#| label: circuit-spatial-analysis
+
+races_sf <- races_df |> 
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
+
+circuit_era_summary <- races_sf |> 
+  group_by(circuitId, era) |> 
+  summarize(races_held = n(), .groups = "drop")
+
+ggplot(circuit_era_summary) +
+  geom_sf(data = world_sf) +
+  geom_sf(aes(size = races_held), alpha = 0.1, color = 'blue') +
+  facet_wrap(~era) +
+  theme_void()
+
+```
+
+
+```{r}
+#| label: asia-focus
+
+asian_races <- races_sf |> 
+  filter(continentId == "asia")
+
+asian_circuit_decade_summary <- asian_races |> 
+  group_by(circuitId, decade) |> 
+  summarize(races_held = n(), .groups = "drop")
+
+asian_bbox <- st_bbox(asian_circuit_decade_summary)
+
+ggplot(asian_circuit_decade_summary) +
+  geom_sf(data = world_sf) +
+  geom_sf(aes(size = races_held), alpha = 0.3, color = 'blue') +
+  facet_wrap(~decade) +
+  coord_sf(
+    xlim = c(asian_bbox["xmin"] - 2, asian_bbox["xmax"] + 2),
+    ylim = c(asian_bbox["ymin"] - 2, asian_bbox["ymax"] + 2)
+  ) + 
+  theme_void()
+
+```
+```{r}
+#| label: overall-trends
+
+
+# consider doing a rolling average for this one to smooth it out
+yearly_summary |> 
+  mutate(continentId = factor(continentId, levels = c(
+    "asia",
+    "north-america",
+    "south-america",
+    "australia",
+    "africa",
+    "europe"
+  ))) |> 
+  ggplot(aes(x = year, y = count, fill = continentId)) +
+    geom_area(position = "stack") 
+
+distinct_countries_annual <- races_df |> 
+  group_by(year) |> 
+  summarize(unique_countries = n_distinct(countryId),
+            diversity = n_distinct(countryId)/n())
+
+ggplot(distinct_countries_annual, aes(x = year, y = unique_countries)) +
+  geom_line()
+
+
+
 ```
