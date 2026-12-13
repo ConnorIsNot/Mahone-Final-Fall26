@@ -1,12 +1,12 @@
 ---
 title: EDA
-author: Your name
+author: Connor Mahone
 format: gfm
 ---
 
 Ideas for plots:
 - First plot maybe establish the all time distribution of F1 Races with labels on the ones with the most history?
-  - Or map the 2026 season as an establishing map, could be colored by number of years that race has been on the calendar? or by continent?
+  - Or map the 2026 season as an establishing map, could be colored by the first year that circuit was raced at
 - Use the decadal_summary variable with the proportion to show that races in europe have been decreasing while asian and american races are increasing
   - Emphasize Europe and Asia in this plot and make the other continents gray due to their trendless variation
 - Maybe a version of asian_circuit_decade_summary plot to show how that shift towards asia has looked
@@ -129,7 +129,15 @@ yearly_summary <- races_df |>
   group_by(year, continentId) |> 
   summarize(count = n(), .groups = "drop_last") |> 
   mutate(proportion = count / sum(count)) |> 
-  ungroup()
+  ungroup() |> 
+  mutate(continentId = factor(continentId, levels = c(
+    "asia",
+    "north-america",
+    "south-america",
+    "australia",
+    "africa",
+    "europe"
+  )))
 
 head(decadal_summary)
 ggplot(decadal_summary, aes(x = decade, y = count, color = continentId)) +
@@ -142,18 +150,9 @@ ggplot(yearly_summary, aes(x = year, y = proportion, color = continentId)) +
   geom_line(size = 2)
   
 
-yearly_summary |> 
-  mutate(continentId = factor(continentId, levels = c(
-    "asia",
-    "north-america",
-    "south-america",
-    "australia",
-    "africa",
-    "europe"
-  ))) |> 
-  ggplot(aes(x = year, y = count, fill = continentId)) +
-    geom_area(position = "fill") +
-    scale_y_continuous(labels = scales::label_percent())
+ggplot(yearly_summary, aes(x = year, y = count, fill = continentId)) +
+  geom_area(position = "fill") +
+  scale_y_continuous(labels = scales::label_percent())
 
 ```
 So it looks like races in Asia have increased since the early 2000s, so perhaps a good next plot would be exploring where those Asian races are taking place??
@@ -218,7 +217,20 @@ ggplot(circuit_era_summary) +
 asian_races <- races_sf |> 
   filter(continentId == "asia")
 
-asian_circuit_decade_summary <- asian_races |> 
+sub_asian_races <- asian_races |> 
+  mutate(sub_continent = case_when(
+    countryId %in% c("china", "japan", "south-korea") ~ "East Asia",
+    countryId %in% c("bahrain", "qatar", "saudi-arabia", "united-arab-emirates") ~ "West Asia",
+    countryId %in% c("malaysia", "singapore") ~ "Southeast Asia",
+    countryId %in% c("india") ~ "South Asia",
+    countryId %in% c("azerbaijan") ~ "Caucasus"
+  ))
+
+asian_circuit_history <- sub_asian_races |> 
+  group_by(sub_continent, year) |> 
+  summarize(race_count = n())
+
+asian_circuit_decade_summary <- sub_asian_races |> 
   group_by(circuitId, decade) |> 
   summarize(races_held = n(), .groups = "drop")
 
@@ -234,7 +246,11 @@ ggplot(asian_circuit_decade_summary) +
   ) + 
   theme_void()
 
+ggplot(asian_circuit_history, aes(x = year, y = race_count, fill = sub_continent)) +
+  geom_area(position = "stack")
+
 ```
+
 ```{r}
 #| label: overall-trends
 
@@ -248,9 +264,10 @@ yearly_summary |>
     "australia",
     "africa",
     "europe"
-  ))) |> 
-  ggplot(aes(x = year, y = count, fill = continentId)) +
-    geom_area(position = "stack") 
+  )))
+
+ggplot(yearly_summary, aes(x = year, y = count, fill = continentId)) +
+  geom_area(position = "stack") 
 
 distinct_countries_annual <- races_df |> 
   group_by(year) |> 
@@ -262,4 +279,49 @@ ggplot(distinct_countries_annual, aes(x = year, y = unique_countries)) +
 
 
 
+```
+```{r}
+#| label: circuit-retention
+
+circuit_retention <- races_sf |> 
+  filter(year %in% c(2000,2001,2002,2003,2004,2022,2023,2024,2025,2026)) |> 
+  mutate(time_period = case_when(
+    year %in% c(2000,2001,2002,2003,2004) ~ "2000-2004",
+    year %in% c(2022,2023,2024,2025,2026) ~ "2022-2026"
+  )) |> 
+  group_by(name, time_period) |> 
+  summarize(races_in_period = n()) |> 
+  # I got stuck here and used ChatGPT to debug and it suggested pivot wider which was what I needed
+  pivot_wider(
+    names_from = time_period,
+    values_from = races_in_period,
+    values_fill = 0
+  ) |> 
+  mutate(change = `2022-2026` - `2000-2004`) |> 
+  mutate(retention = case_when(
+    `2000-2004` > 0 & `2022-2026` > 0 ~ "Retained",
+    `2000-2004` > 0 & `2022-2026` == 0 ~ "Departed",
+    `2000-2004` == 0 & `2022-2026` > 0 ~ "Added"
+  ))
+
+ggplot(circuit_retention) +
+  geom_sf(data = world_sf) +
+  geom_sf(aes(color = retention))
+
+```
+
+```{r}
+#| label: data-exports
+
+races_2026_sf <- races_sf |> 
+  filter(year == 2026)
+
+save(races_2026_sf, file = "../data/CreatedFiles/races_2026_sf.RData")
+  
+save(yearly_summary, file = "../data/CreatedFiles/annual_continental_races.RData")
+
+save(asian_circuit_decade_summary, file = "../data/CreatedFiles/asian_circuit_decade_summary.RData")
+
+save(circuit_retention, file = "../data/CreatedFiles/circuit_retention.RData")
+  
 ```

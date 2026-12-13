@@ -7,5 +7,27 @@ format: gfm
 ```{r}
 #| label: setup
 
-# 
+load("../data/CreatedFiles/races_2026_sf.RData")
+  
+load("../data/CreatedFiles/annual_continental_races.RData")
+
+load("../data/CreatedFiles/asian_circuit_decade_summary.RData")
+
+load("../data/CreatedFiles/circuit_retention.RData")
+```
+
+
+```{r}
+#| label: chart-3-sketch
+
+
+ggplot(asian_circuit_decade_summary) +
+  geom_sf(data = world_sf) +
+  geom_sf(aes(size = races_held, color = sub_continent), alpha = 0.3) +
+  facet_wrap(~decade) +
+  coord_sf(
+    xlim = c(asian_bbox["xmin"] - 2, asian_bbox["xmax"] + 2),
+    ylim = c(asian_bbox["ymin"] - 2, asian_bbox["ymax"] + 2)
+  ) + 
+  theme_void()
 ```
