@@ -361,10 +361,9 @@ asian_races <- races_sf |>
 sub_asian_races <- asian_races |> 
   mutate(sub_continent = case_when(
     countryId %in% c("china", "japan", "south-korea") ~ "East Asia",
-    countryId %in% c("bahrain", "qatar", "saudi-arabia", "united-arab-emirates") ~ "West Asia",
+    countryId %in% c("bahrain", "qatar", "saudi-arabia", "united-arab-emirates", "azerbaijan") ~ "West Asia",
     countryId %in% c("malaysia", "singapore") ~ "Southeast Asia",
-    countryId %in% c("india") ~ "South Asia",
-    countryId %in% c("azerbaijan") ~ "Caucasus"
+    countryId %in% c("india") ~ "South Asia"
   ))
 
 asian_circuit_history <- sub_asian_races |> 
