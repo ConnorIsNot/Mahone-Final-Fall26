@@ -216,14 +216,23 @@ yearly_summary <- races_df |>
   summarize(count = n(), .groups = "drop_last") |> 
   mutate(proportion = count / sum(count)) |> 
   ungroup() |> 
-  mutate(continentId = factor(continentId, levels = c(
-    "asia",
+  mutate(continentId = factor(continentId,levels = c(
     "north-america",
     "south-america",
     "australia",
     "africa",
-    "europe"
-  )))
+    "europe",
+    "asia"
+  ),
+  labels = c(
+      "North America",
+      "South America",
+      "Australia",
+      "Africa",
+      "Europe",
+      "Asia"
+    )
+  ))
 
 head(decadal_summary)
 ```
@@ -415,18 +424,18 @@ yearly_summary |>
 ```
 
     # A tibble: 319 × 4
-        year continentId   count proportion
-       <int> <fct>         <int>      <dbl>
-     1  1950 europe            6      0.857
-     2  1950 north-america     1      0.143
-     3  1951 europe            7      0.875
-     4  1951 north-america     1      0.125
-     5  1952 europe            7      0.875
-     6  1952 north-america     1      0.125
-     7  1953 europe            7      0.778
-     8  1953 north-america     1      0.111
-     9  1953 south-america     1      0.111
-    10  1954 europe            7      0.778
+        year continentId count proportion
+       <int> <fct>       <int>      <dbl>
+     1  1950 <NA>            6      0.857
+     2  1950 <NA>            1      0.143
+     3  1951 <NA>            7      0.875
+     4  1951 <NA>            1      0.125
+     5  1952 <NA>            7      0.875
+     6  1952 <NA>            1      0.125
+     7  1953 <NA>            7      0.778
+     8  1953 <NA>            1      0.111
+     9  1953 <NA>            1      0.111
+    10  1954 <NA>            7      0.778
     # ℹ 309 more rows
 
 ``` r

@@ -1,11 +1,208 @@
 ---
 title: Final draft
-author: Your name
+author: Connor Mahone
 format: gfm
 ---
 
 ```{r}
 #| label: setup
+#| echo: false
 
-# 
+
+library(tidyverse)
+library(sf)
+library(rnaturalearth)
+library(showtext)
+
+load("../data/CreatedFiles/races_2026_sf.RData")
+  
+load("../data/CreatedFiles/annual_continental_races.RData")
+
+load("../data/CreatedFiles/asian_circuit_era_summary.RData")
+
+load("../data/CreatedFiles/asian_circuit_decade_summary.RData")
+
+load("../data/CreatedFiles/circuit_retention.RData")
+
+world_sf <- ne_countries(scale = "medium", returnclass = "sf") |> 
+  mutate(iso_a3 = adm0_a3) |> 
+  select(name, iso_a3, geometry) |> 
+  st_transform("ESRI:54077")
+
+font_add(family = "avenir_title", regular = "../data/fonts/Avenir Next Semi Condensed Demi.otf")
+font_add(family = "avenir_text", regular = "../data/fonts/Avenir Next Semi Condensed Regular.otf")
+
+showtext_auto()
+
+theme_set(
+  theme_minimal(
+    base_family = "avenir_text",
+    base_size = 18
+  ) +
+    theme(
+      text = element_text(color = "white"),
+      plot.title = element_text(
+        family = "avenir_title",
+        size = 24),
+      plot.subtitle = element_text(
+        size = 18),
+      axis.title = element_text(
+        size = 18),
+      axis.text = element_text(
+        size = 18),
+      legend.text = element_text(
+        size = 18),
+      legend.title = element_text(
+        size = 18),
+      plot.caption = element_text(
+        size = 16),
+      plot.background = element_rect(fill = "#15151E", color = NA),
+      panel.background = element_rect(fill = NA, color = NA),
+      legend.background = element_rect(fill = NA, color = NA),
+      legend.key = element_rect(fill = NA, color = NA)
+    )
+)
+```
+
+Map the 2026 season as an establishing map, could be colored by the first year that circuit was raced at
+
+```{r}
+#| label: chart-1-sketch
+#| fig-crop: true
+#| echo: false
+
+chart1_bbox <- races_2026_sf |> 
+  st_transform(4326) |> 
+  st_bbox()
+
+races_2026_sf <- races_2026_sf |> 
+  st_transform("ESRI:54077")
+
+ggplot(races_2026_sf) +
+  geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
+  geom_sf(aes(fill = first_year), shape = 21, color = "black", size = 3, stroke = 1) +
+  scale_fill_gradient(low = "white", high = "#FF1E00", breaks = c(1950, 1970, 1990, 2010, 2026), limits = c(1950, 2026)) +
+  coord_sf(
+  crs = st_crs("ESRI:54077"),
+  default_crs = st_crs(4326),
+  xlim = c(chart1_bbox["xmin"] - 12, chart1_bbox["xmax"] + 12),
+  ylim = c(chart1_bbox["ymin"] - 12, chart1_bbox["ymax"] + 25)
+  ) +
+  labs(
+    title = "The 2026 Formula 1 season calendar spans over 7 decades and 5 continents",
+    fill = "First Year Raced"
+  ) +
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        panel.grid = element_blank(),
+        legend.position = "bottom",
+        legend.key.width = unit(2, "cm"),
+        legend.key.height = unit(0.5, "cm"),
+        legend.title.position = "top",
+        legend.title = element_text(hjust = 0.5)
+        )
+
+```
+
+Plot showing proportion of races in a season by continent. Emphasize Europe + Asia
+
+```{r}
+#| label: chart-2-sketch
+#| fig-crop: true
+#| echo: false
+
+long_yearly_summary <- yearly_summary |> 
+  pivot_longer(
+    cols = c("count","proportion"),
+    names_to = "method",
+    values_to = "value"
+  ) |> 
+  mutate(method = forcats::fct_relevel(method, "proportion", "count"))
+
+ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
+  annotate("rect", xmin = 2019.25, xmax = 2020.75, ymin = -Inf, ymax = Inf, alpha = 0.4, fill = "gray80") +
+  geom_line(aes(linewidth = continentId)) +
+  facet_wrap(~ method, scales = "free_y", ncol = 1, labeller = as_labeller(c(
+    "proportion" = "Share of Races per Season",
+    "count" = "Number of Races per Season"))) +
+  labs(
+    title = "Europe is losing its lion's share of F1, not necessarily its race count",
+    subtitle = "As the F1 calendar expands, Asian grands prix make up nearly a third of annual races, while Europe maintains its historic presence.",
+    color = "Continent",
+    y = NULL,
+    x = "Year"
+  ) +
+  scale_color_manual(
+    values = c(
+      "Europe" = "#FF1E00",
+      "Asia" = "#5398EF",
+      "North America" = "#55B88A",
+      "South America" = "#AD8BE8",
+      "Australia" = "#E0A45C",
+      "Africa" = "#D77FA1"
+    ),
+    breaks = c(
+      "Europe", "Asia", "North America",
+      "South America", "Australia", "Africa"
+    )
+  ) +
+  scale_linewidth_manual(
+    values = c(
+    "Europe" = 2,
+    "Asia" = 2,
+    "North America" = 1,
+    "South America" = 1,
+    "Australia" = 1,
+    "Africa" = 1
+    )
+  ) +
+  theme(legend.position = "right",
+        strip.text = element_text(color = "white"),
+        panel.grid.minor = element_blank(),
+        axis.text = element_text(color = "gray80"),
+        panel.grid.major = element_line(color = "gray60")) +
+  guides(linewidth = "none")
+```
+
+Faceted map of the decades of Asian F1 Races to visualize the shift in where races are located.
+Currently set as decades, try out eras as well.
+
+```{r}
+#| label: chart-3-sketch
+#| fig-crop: true
+#| echo: false
+
+asian_bbox <- st_bbox(asian_circuit_decade_summary)
+
+ggplot(asian_circuit_decade_summary) +
+  geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
+  geom_sf(aes(size = races_held, color = sub_continent), alpha = 0.5) +
+  facet_wrap(~decade, nrow = 3, ncol = 2) +
+  coord_sf(
+    xlim = c(asian_bbox["xmin"] - 2, asian_bbox["xmax"] + 2),
+    ylim = c(asian_bbox["ymin"] - 2, asian_bbox["ymax"] + 2)
+  ) +
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        panel.grid = element_blank())
+```
+
+Circuit retention between pre-Asia boom and post-COVID chaos.
+
+```{r}
+#| label: chart-4-sketch
+#| fig-crop: true
+#| echo: false
+
+ggplot(circuit_retention) +
+  geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
+  geom_sf(aes(color = retention)) + 
+  coord_sf(
+    crs = st_crs("ESRI:54077"),
+    default_crs = st_crs(4326),
+    xlim = c(chart1_bbox["xmin"] - 12, chart1_bbox["xmax"] + 12),
+    ylim = c(chart1_bbox["ymin"] - 12, chart1_bbox["ymax"] + 25)
+  )
 ```

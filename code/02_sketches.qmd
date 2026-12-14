@@ -108,7 +108,8 @@ long_yearly_summary <- yearly_summary |>
 
 ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
   geom_line(linewidth = 2) +
-  facet_wrap(~ method, scales = "free_y")
+  facet_wrap(~ method, scales = "free_y") +
+  theme(legend.position = "bottom")
 
 ggplot(yearly_summary, aes(x = year, y = count, color = continentId)) +
   geom_line(size = 2)

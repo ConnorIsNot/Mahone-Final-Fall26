@@ -136,14 +136,23 @@ yearly_summary <- races_df |>
   summarize(count = n(), .groups = "drop_last") |> 
   mutate(proportion = count / sum(count)) |> 
   ungroup() |> 
-  mutate(continentId = factor(continentId, levels = c(
-    "asia",
+  mutate(continentId = factor(continentId,levels = c(
     "north-america",
     "south-america",
     "australia",
     "africa",
-    "europe"
-  )))
+    "europe",
+    "asia"
+  ),
+  labels = c(
+      "North America",
+      "South America",
+      "Australia",
+      "Africa",
+      "Europe",
+      "Asia"
+    )
+  ))
 
 head(decadal_summary)
 ggplot(decadal_summary, aes(x = decade, y = count, color = continentId)) +
