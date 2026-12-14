@@ -71,7 +71,13 @@ races_df <- read.csv("../data/HeapOfF1Data/f1db-races.csv") |>
                  breaks = c(1950, 1975, 2000, Inf),
                  labels = c("1950-1974", "1975-1999", "2000-Present"),
                  right = FALSE,
-                 ordered_result = TRUE))
+                 ordered_result = TRUE)) |> 
+  group_by(circuitId) |>
+  mutate(first_year = min(year, na.rm = TRUE)) |>
+  ungroup()
+
+races_sf <- races_df |> 
+  st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
 
 ```
 
@@ -195,9 +201,6 @@ ggplot(era_country_changes) +
 ```{r}
 #| label: circuit-spatial-analysis
 
-races_sf <- races_df |> 
-  st_as_sf(coords = c("longitude", "latitude"), crs = 4326)
-
 circuit_era_summary <- races_sf |> 
   group_by(circuitId, era) |> 
   summarize(races_held = n(), .groups = "drop")
@@ -231,7 +234,11 @@ asian_circuit_history <- sub_asian_races |>
   summarize(race_count = n())
 
 asian_circuit_decade_summary <- sub_asian_races |> 
-  group_by(circuitId, decade) |> 
+  group_by(circuitId, decade, sub_continent) |> 
+  summarize(races_held = n(), .groups = "drop")
+
+asian_circuit_era_summary <- sub_asian_races |> 
+  group_by(circuitId, era, sub_continent) |> 
   summarize(races_held = n(), .groups = "drop")
 
 asian_bbox <- st_bbox(asian_circuit_decade_summary)
@@ -319,6 +326,8 @@ races_2026_sf <- races_sf |>
 save(races_2026_sf, file = "../data/CreatedFiles/races_2026_sf.RData")
   
 save(yearly_summary, file = "../data/CreatedFiles/annual_continental_races.RData")
+
+save(asian_circuit_era_summary, file = "../data/CreatedFiles/asian_circuit_era_summary.RData")
 
 save(asian_circuit_decade_summary, file = "../data/CreatedFiles/asian_circuit_decade_summary.RData")
 
