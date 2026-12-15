@@ -4,12 +4,16 @@ Connor Mahone
 Map the 2026 season as an establishing map, could be colored by the
 first year that circuit was raced at
 
-![](03_final_draft_files/figure-commonmark/chart-1-sketch-1.png)
+![](03_final_draft_files/figure-commonmark/chart-1-1.png)
+
+    Saving 7 x 5 in image
 
 Plot showing proportion of races in a season by continent. Emphasize
 Europe + Asia
 
-![](03_final_draft_files/figure-commonmark/chart-2-sketch-1.png)
+![](03_final_draft_files/figure-commonmark/chart-2-1.png)
+
+    Saving 7 x 5 in image
 
 The cost to host a race has risen as F1 has globalized, and the circuits
 in West Asia pay some of the highest hosting fees according to
@@ -24,8 +28,14 @@ contract](https://www.mediaoffice.abudhabi/en/crown-prince-news/khaled-bin-moham
 as the season finale race until 2040, one of the longest contracts at
 the moment.
 
-![](03_final_draft_files/figure-commonmark/chart-3-sketch-1.png)
+![](03_final_draft_files/figure-commonmark/chart-3-1.png)
 
-Circuit retention between pre-Asia boom and post-COVID chaos.
+    Saving 7 x 5 in image
 
-![](03_final_draft_files/figure-commonmark/chart-4-sketch-1.png)
+2000-2004 was chosen as a representative period before the period of
+rapid globalization. 2022-2026 was chosen as a representative period
+after the chaotic seasons affected by COVID-19.
+
+![](03_final_draft_files/figure-commonmark/chart-4-1.png)
+
+    Saving 7 x 5 in image

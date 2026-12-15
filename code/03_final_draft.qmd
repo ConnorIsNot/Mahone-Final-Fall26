@@ -14,6 +14,7 @@ library(tidyverse)
 library(sf)
 library(rnaturalearth)
 library(showtext)
+library(ggrepel)
 
 load("../data/CreatedFiles/races_2026_sf.RData")
   
@@ -56,19 +57,20 @@ theme_set(
       legend.title = element_text(
         size = 18),
       plot.caption = element_text(
-        size = 16),
+        size = 12),
       plot.background = element_rect(fill = "#15151E", color = NA),
       panel.background = element_rect(fill = NA, color = NA),
       legend.background = element_rect(fill = NA, color = NA),
       legend.key = element_rect(fill = NA, color = NA)
     )
 )
+
 ```
 
 Map the 2026 season as an establishing map, could be colored by the first year that circuit was raced at
 
 ```{r}
-#| label: chart-1-sketch
+#| label: chart-1
 #| fig-crop: true
 #| echo: false
 
@@ -89,9 +91,21 @@ ggplot(races_2026_sf) +
   xlim = c(chart1_bbox["xmin"] - 12, chart1_bbox["xmax"] + 12),
   ylim = c(chart1_bbox["ymin"] - 12, chart1_bbox["ymax"] + 25)
   ) +
+  geom_text_repel(
+    aes(label = name, geometry = geometry),
+    stat = "sf_coordinates",
+    min.segment.length = 0,
+    max.overlaps = Inf,
+    color = "white",
+    size = 4,
+    bg.color = "gray10",
+    bg.r = 0.1
+  ) +
   labs(
     title = "The 2026 Formula 1 season calendar spans over 7 decades and 5 continents",
-    fill = "First Year Raced"
+    fill = "First Year Raced",
+    caption = 
+    "Formula 1 data from F1DB open source project (f1db on Github). Basemap: Natural Earth.\nThe 2026 Saudi Arabian Grand Prix was cancelled and Bahrain Grand Prix relocated to Sepang, Malaysia due to the 2026 Iran War."
   ) +
   theme(axis.text = element_blank(),
         axis.ticks = element_blank(),
@@ -103,13 +117,14 @@ ggplot(races_2026_sf) +
         legend.title.position = "top",
         legend.title = element_text(hjust = 0.5)
         )
+ggsave("../plots/mahone-2026-f1-season-map.png")
 
 ```
 
 Plot showing proportion of races in a season by continent. Emphasize Europe + Asia
 
 ```{r}
-#| label: chart-2-sketch
+#| label: chart-2
 #| fig-crop: true
 #| echo: false
 
@@ -132,7 +147,9 @@ ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
     subtitle = "As the F1 calendar expands, Asian grands prix make up nearly a third of annual races, while Europe maintains its historic presence.",
     color = "Continent",
     y = NULL,
-    x = "Year"
+    x = "Year",
+    caption = 
+    "The 2020 and 2021 Formula 1 seasons were majorly impacted due to the COVID-19 pandemic leading to shortened seasons and multiple venue changes.\nFormula 1 data from F1DB open source project (f1db on Github).\nShare of races per season is the number of races in each continent per season divided by the total number of races that season.\nNumber of races per season is aggregated from a database of every F1 race and grouped into F1DB's defined continents."
   ) +
   scale_color_manual(
     values = c(
@@ -162,14 +179,18 @@ ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
         strip.text = element_text(color = "white"),
         panel.grid.minor = element_blank(),
         axis.text = element_text(color = "gray80"),
-        panel.grid.major = element_line(color = "gray60")) +
+        panel.grid.major = element_line(color = "gray60"),
+        plot.caption.position = "plot") +
   guides(linewidth = "none")
+ggsave("../plots/mahone-continental-races-plot.png")
+
+
 ```
 
 The cost to host a race has risen as F1 has globalized, and the circuits in West Asia pay some of the highest hosting fees according to [RacingNews365](https://racingnews365.com/how-much-each-circuit-on-the-calendar-pays-to-formula-1). [Chris Hawes](https://www.cnbc.com/2024/11/11/formula-one-multi-billion-dollar-battle-to-host-an-f1-race-is-heating-up.html) states that these nations "see F1 as critical to their economic diversification" with Yas Island in Abu Dhabi serving as a $40 billion dollar tourism project centered on the Abu Dhabi Grand Prix, which recently [extended its contract](https://www.mediaoffice.abudhabi/en/crown-prince-news/khaled-bin-mohamed-bin-zayed-witnesses-announcement-of-abu-dhabi-grand-prix-extension-to-2040/) as the season finale race until 2040, one of the longest contracts at the moment.
 
 ```{r}
-#| label: chart-3-sketch
+#| label: chart-3
 #| fig-crop: true
 #| echo: false
 
@@ -224,33 +245,71 @@ ggplot(asian_circuit_decade_summary) +
     fill = "Region",
     size = "Races Held",
     caption = 
+    "Formula 1 data from F1DB open source project (f1db on Github). Basemap: Natural Earth.\n'Races Held' represents the number of races hosted at each circuit in the decade listed."
   ) +
   theme(axis.text = element_blank(),
         axis.ticks = element_blank(),
         axis.title = element_blank(),
         panel.grid = element_blank(),
         strip.text = element_text(color = "white"),
-        panel.spacing = unit(0.2, "lines")) +
+        panel.spacing = unit(0.2, "lines"),
+        plot.caption.position = "plot") +
   guides(
     size = guide_legend(override.aes = list(color = "white")),
     fill = guide_legend(override.aes = list(size = 3))
   )
+ggsave("../plots/mahone-asian-circuit-decades-map.png")
+
+
 ```
 
-Circuit retention between pre-Asia boom and post-COVID chaos.
+2000-2004 was chosen as a representative period before the period of rapid globalization. 2022-2026 was chosen as a representative period after the chaotic seasons affected by COVID-19.
 
 ```{r}
-#| label: chart-4-sketch
+#| label: chart-4
 #| fig-crop: true
 #| echo: false
 
 ggplot(circuit_retention) +
   geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
-  geom_sf(aes(color = retention)) + 
+  geom_sf(aes(fill = retention), shape = 21, color = "white", alpha = 0.9) + 
   coord_sf(
     crs = st_crs("ESRI:54077"),
     default_crs = st_crs(4326),
     xlim = c(chart1_bbox["xmin"] - 12, chart1_bbox["xmax"] + 12),
     ylim = c(chart1_bbox["ymin"] - 12, chart1_bbox["ymax"] + 25)
-  )
+  ) + 
+  scale_fill_manual(
+    values = c(
+      "Added" = "#a628c9",
+      "Retained" = "#43d73b",
+      "Departed" = "#fbd00f"
+    ),
+    breaks = c(
+      "Added","Retained","Departed"
+    ),
+    labels = c(
+      "Added" = "Added (12)",
+      "Retained" = "Retained (15)",
+      "Departed" = "Departed (4)"
+    )
+  ) +
+  labs(
+    title = "As F1 expands globally over the 21st century, European races are retained or exchanged",
+    subtitle = "Comparing circuits raced in 2000–2004 with those raced in 2022–2026 through F1's rapid global expansion.",
+    fill = "Change in Calendar Presence",
+    caption = 
+    "Formula 1 data from F1DB open source project (f1db on Github). Basemap: Natural Earth.\n'Added' circuits hosted only in the later period, 'Retained' in both periods, and 'Departed' only in the earlier period."
+  ) +
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        panel.grid = element_blank(),
+        legend.position = "bottom",
+        legend.title.position = "top",
+        legend.title = element_text(hjust = 0.5)
+        )
+ggsave("../plots/mahone-circuit-retention-map.png")
+
+
 ```

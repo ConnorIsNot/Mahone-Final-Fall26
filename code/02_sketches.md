@@ -1,5 +1,5 @@
 # Sketches
-Your name
+Connor Mahone
 
 ``` r
 library(tidyverse)
@@ -39,6 +39,8 @@ library(showtext)
 load("../data/CreatedFiles/races_2026_sf.RData")
   
 load("../data/CreatedFiles/annual_continental_races.RData")
+
+load("../data/CreatedFiles/asian_circuit_era_summary.RData")
 
 load("../data/CreatedFiles/asian_circuit_decade_summary.RData")
 
@@ -155,6 +157,22 @@ Plot showing proportion of races in a season by continent. Emphasize
 Europe + Asia
 
 ``` r
+long_yearly_summary <- yearly_summary |> 
+  pivot_longer(
+    cols = c("count","proportion"),
+    names_to = "method",
+    values_to = "value"
+  )
+
+ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
+  geom_line(linewidth = 2) +
+  facet_wrap(~ method, scales = "free_y") +
+  theme(legend.position = "bottom")
+```
+
+![](02_sketches_files/figure-commonmark/chart-2-sketch-1.png)
+
+``` r
 ggplot(yearly_summary, aes(x = year, y = count, color = continentId)) +
   geom_line(size = 2)
 ```
@@ -162,14 +180,14 @@ ggplot(yearly_summary, aes(x = year, y = count, color = continentId)) +
     Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
     ℹ Please use `linewidth` instead.
 
-![](02_sketches_files/figure-commonmark/chart-2-sketch-1.png)
+![](02_sketches_files/figure-commonmark/chart-2-sketch-2.png)
 
 ``` r
 ggplot(yearly_summary, aes(x = year, y = proportion, color = continentId)) +
   geom_line(size = 2)
 ```
 
-![](02_sketches_files/figure-commonmark/chart-2-sketch-2.png)
+![](02_sketches_files/figure-commonmark/chart-2-sketch-3.png)
 
 Faceted map of the decades of Asian F1 Races to visualize the shift in
 where races are located. Currently set as decades, try out eras as well.
@@ -178,16 +196,33 @@ where races are located. Currently set as decades, try out eras as well.
 asian_bbox <- st_bbox(asian_circuit_decade_summary)
 
 ggplot(asian_circuit_decade_summary) +
-  geom_sf(data = world_sf) +
-  geom_sf(aes(size = races_held, color = sub_continent), alpha = 0.3) +
-  facet_wrap(~decade) +
+  geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
+  geom_sf(aes(size = races_held, color = sub_continent), alpha = 0.5) +
+  facet_wrap(~decade, nrow = 3, ncol = 2) +
   coord_sf(
     xlim = c(asian_bbox["xmin"] - 2, asian_bbox["xmax"] + 2),
     ylim = c(asian_bbox["ymin"] - 2, asian_bbox["ymax"] + 2)
-  ) + 
-  theme_void()
+  ) +
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        panel.grid = element_blank())
 ```
 
 ![](02_sketches_files/figure-commonmark/chart-3-sketch-1.png)
 
 Circuit retention between pre-Asia boom and post-COVID chaos.
+
+``` r
+ggplot(circuit_retention) +
+  geom_sf(data = world_sf, fill = "#30303D", color = "#555561") +
+  geom_sf(aes(color = retention)) + 
+  coord_sf(
+    crs = st_crs("ESRI:54077"),
+    default_crs = st_crs(4326),
+    xlim = c(chart1_bbox["xmin"] - 12, chart1_bbox["xmax"] + 12),
+    ylim = c(chart1_bbox["ymin"] - 12, chart1_bbox["ymax"] + 25)
+  )
+```
+
+![](02_sketches_files/figure-commonmark/chart-4-sketch-1.png)
