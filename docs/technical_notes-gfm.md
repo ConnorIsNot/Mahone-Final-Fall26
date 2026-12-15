@@ -200,3 +200,8 @@ place, and their heritage. The intended audience is F1 fans.
 
 - Geographic trends don’t tell the whole story, the money of the sport
   is the main driver behind these decisions
+
+- Chart 2 would benefit from using the ggh4x package to clean up the y
+  axes which are too empty and lack an upper break. I also wish I had
+  the foresight to switch proportion to percentage because I think it’s
+  a cleaner look. I know I can also fix that with the ggh4x package.

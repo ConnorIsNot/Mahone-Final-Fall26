@@ -179,7 +179,8 @@ ggplot(long_yearly_summary, aes(x = year, y = value, color = continentId)) +
   ) +
   theme(legend.position = "right",
         strip.text = element_text(color = "white"),
-        panel.grid.minor = element_blank(),
+        panel.grid.minor.y = element_blank(),
+        panel.grid.minor.x = element_line(color = "gray40"),
         axis.text = element_text(color = "gray80"),
         panel.grid.major = element_line(color = "gray60"),
         plot.caption.position = "plot") +
